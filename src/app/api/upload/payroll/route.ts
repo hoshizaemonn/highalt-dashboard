@@ -398,6 +398,8 @@ export async function POST(request: NextRequest) {
         year,
         month,
         ...facts,
+        // 店舗未判定の従業員番号（番号だけ。氏名・金額は返さない）。「この番号は誰ですか？」と確認できるように
+        unresolvedEmployeeIds: unresolved.map((u) => u.employeeId),
         employees: csvEmployees.size,
         headerMismatches: headerCheck.mismatches,
         blocked: blockReasons.length > 0,
