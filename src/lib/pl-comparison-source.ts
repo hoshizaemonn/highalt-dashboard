@@ -7,7 +7,7 @@
 // 各年度の運用に合わせて参照先を選ぶ。10期対9期は当年がダッシュボード、前年が確定PL。
 
 import { prisma } from "@/lib/prisma";
-import { expenseRowSharesByCategory } from "@/lib/manual-expense-split";
+import { expenseRowSharesByCategory, singleStoreShare, allStoresShare } from "@/lib/manual-expense-split";
 
 /** ダッシュボード集計を参照する最初の会計年度（＝10期。fiscalYear は年度末年） */
 export const DASHBOARD_SOURCE_FROM_FISCAL_YEAR = 2027;
@@ -160,6 +160,37 @@ async function loadFromDashboard(
     }
   }
 
+  // 手入力・自動取込の経費（manual_expense_entry）の 消耗品費・広告宣伝費 も足す。
+  // 広告費の自動取込（[広告自動] Google/Meta・10期〜）はここに入るため、経費CSVだけを見ると
+  // 前年比比較の広告宣伝費が0円になっていた（星崎さん指摘 2026-12-03）。
+  // 経費CSV側の広告宣伝費は印刷・Amazon等で、Google/Metaの支払いは含まれない（2026/10〜11を確認）ので二重計上しない。
+  // 店舗割りは PL（pl-data.ts）と同じ singleStoreShare / allStoresShare に合わせる。
+  const [manualRows, activeStores] = await Promise.all([
+    prisma.manualExpenseEntry.findMany({
+      where: { year: { in: yearList }, category: { in: ["消耗品費", "広告宣伝費"] } },
+    }),
+    prisma.storeDisplayName.count({ where: { hidden: false } }),
+  ]);
+  const storeCount = Math.max(activeStores || 7, 1);
+  const excluded =
+    typeof storeFilter === "object" && "notIn" in storeFilter ? new Set(storeFilter.notIn) : null;
+  const included =
+    typeof storeFilter === "object" && "in" in storeFilter ? new Set(storeFilter.in) : null;
+  for (const r of manualRows) {
+    let v = 0;
+    if (targetStore) {
+      v = singleStoreShare(r, targetStore, storeCount);
+    } else if (included) {
+      for (const st of included) v += singleStoreShare(r, st, storeCount);
+    } else {
+      if (r.storeName && excluded?.has(r.storeName)) continue;
+      v = allStoresShare(r);
+    }
+    if (!v) continue;
+    const k = `${r.category}:${r.year}:${r.month}`;
+    amt.set(k, (amt.get(k) ?? 0) + v);
+  }
+
   let expectedStores = 0;
   const payrollMonthStores = new Map<string, Set<string>>();
   for (const r of payroll) {
@@ -184,7 +215,7 @@ async function loadFromDashboard(
       return expenseMonthStores.get(ymk)?.size ?? 0;
     },
     expectedStores,
-    sourceLabel: "ダッシュボード取込データ（給与CSV・経費CSV）",
+    sourceLabel: "ダッシュボード取込データ（給与CSV・経費CSV・広告費自動取込）",
   };
 }
 
