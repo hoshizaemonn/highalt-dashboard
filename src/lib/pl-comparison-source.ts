@@ -80,6 +80,13 @@ async function loadFromPlActuals(
   };
 }
 
+/** 店舗名が表示対象（単店／notIn／in）に入るか */
+export function storeMatches(store: string, filter: StoreFilter): boolean {
+  if (typeof filter === "string") return store === filter;
+  if ("notIn" in filter) return !filter.notIn.includes(store);
+  return filter.in.includes(store);
+}
+
 /** ダッシュボードの取込データ（給与CSV・経費CSV）から読む（10期以降） */
 async function loadFromDashboard(
   months: Ym[],
@@ -150,7 +157,10 @@ async function loadFromDashboard(
     const m = r.accrualMonth ?? r.month;
     const ymk = `${y}:${m}`;
     if (!expenseMonthStores.has(ymk)) expenseMonthStores.set(ymk, new Set());
-    expenseMonthStores.get(ymk)!.add(r.storeName);
+    // 取込済み店舗数は表示対象の店舗だけで数える。按分行は他店舗（本部・非表示店舗を含む）の明細も
+    // 拾うため、そのまま数えると「東日本橋だけを見ているのに3店舗中1店舗」となり、全月が速報扱いになっていた
+    // （松尾さん指摘 2026-12-04）。
+    if (storeMatches(r.storeName, storeFilter)) expenseMonthStores.get(ymk)!.add(r.storeName);
 
     const shares = expenseRowSharesByCategory(r, targetStore);
     for (const [cat, share] of Object.entries(shares)) {
