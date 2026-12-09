@@ -49,6 +49,8 @@ interface MonthlyEntry {
   parttime_gross: number;
   gross_total: number;
   legal_welfare: number;
+  /** 通勤手当（課税＋非課税・按分後）。人件費（labor_cost）の内数。PL書式CSVで給与と通勤手当を分けるために返す */
+  commute: number;
   total_hours: number;
   employee_count: number;
   fulltime_count: number;
@@ -330,6 +332,7 @@ export async function GET(request: NextRequest) {
       let totalLabor = 0;
       let totalHours = 0;
       let legalWelfare = 0;
+      let commute = 0;
       const empIds = new Set<string>();
       let ftCount = 0;
       let ptCount = 0;
@@ -338,6 +341,7 @@ export async function GET(request: NextRequest) {
         const ratio = row.ratio / 100;
         const gross = row.grossTotal * ratio;
         totalLabor += gross;
+        commute += (row.commuteTaxable + row.commuteNontax) * ratio;
         totalHours +=
           (row.scheduledHours + row.overtimeHours) * ratio;
         legalWelfare +=
@@ -703,6 +707,7 @@ export async function GET(request: NextRequest) {
         parttime_gross: Math.round(parttimeGross),
         gross_total: Math.round(fulltimeGross + parttimeGross),
         legal_welfare: Math.round(legalWelfare),
+        commute: Math.round(commute),
         total_hours: Math.round(totalHours * 10) / 10,
         employee_count: empIds.size,
         fulltime_count: ftCount,

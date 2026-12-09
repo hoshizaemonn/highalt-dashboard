@@ -1,8 +1,9 @@
 import { logError } from "@/lib/log";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { aggregatePlForFiscalYear, yenToThousand } from "@/lib/pl-data";
-import type { PlMonthlyData } from "@/lib/pl-xlsx";
+import { yenToThousand } from "@/lib/pl-data";
+import { loadPlMonthlyFromScreen, normalizeStoreParam, type PlScreenMonth } from "@/lib/pl-screen-data";
+import { prisma } from "@/lib/prisma";
 
 /**
  * 損益計算書 (PL) CSV エクスポート（依頼④・CSV版）。
@@ -80,10 +81,12 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const { storeDisplayName, monthly } = await aggregatePlForFiscalYear(
-      fiscalYear,
-      store,
-    );
+    // 画面（期間ビュー）と同じ集計から作る。以前は別の簡略計算で、画面と数字が食い違っていた。
+    const screenMonths = await loadPlMonthlyFromScreen(request, fiscalYear, store);
+    const storeKey = normalizeStoreParam(store);
+    const storeDisplayName = storeKey
+      ? ((await prisma.storeDisplayName.findUnique({ where: { storeName: storeKey } }))?.displayName ?? storeKey)
+      : "全体";
 
     // 表示対象の fiscalIdx を判定（period に応じて絞り込み）
     // fiscalIdx 0=10月, 1=11月, ..., 11=9月
@@ -97,7 +100,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 空スロット
-    const EMPTY_SLOT: PlMonthlyData = {
+    const EMPTY_SLOT: PlScreenMonth = {
       salesPersonalAndProduct: 0,
       salesMembership: 0,
       salesService: 0,
@@ -110,11 +113,13 @@ export async function GET(request: NextRequest) {
       payrollLegalWelfare: 0,
       payrollWelfare: 0,
       hqCommonCost: 0,
+      screen: { revenue: 0, labor: 0, expense: 0, operatingProfit: 0 },
     };
 
     // fiscalIdx 0-11 の各月データ。期間外は空スロットに置換（合計の計算からも除外）。
-    const months: PlMonthlyData[] = Array.from({ length: 12 }, (_, i) =>
-      allowedIdx.has(i) ? (monthly.get(i) ?? EMPTY_SLOT) : EMPTY_SLOT,
+    // ※ 同じ EMPTY_SLOT を複数月で共有すると months.indexOf が最初の月を返すため、月ごとに複製する。
+    const months: PlScreenMonth[] = Array.from({ length: 12 }, (_, i) =>
+      allowedIdx.has(i) ? (screenMonths[i] ?? { ...EMPTY_SLOT }) : { ...EMPTY_SLOT },
     );
 
     // 行ビルダー
@@ -129,7 +134,7 @@ export async function GET(request: NextRequest) {
     lines.push("");
     lines.push("," + COLUMN_HEADERS.join(","));
 
-    type RowGetter = (m: PlMonthlyData) => number;
+    type RowGetter = (m: PlScreenMonth) => number;
     const addRow = (label: string, getValue: RowGetter) => {
       const vals = months.map((m) => yenToThousand(getValue(m)));
       const sum = vals.reduce((s, v) => s + v, 0);
@@ -181,6 +186,13 @@ export async function GET(request: NextRequest) {
       if (cat === "広告宣伝費") continue; // 上で出力済
       addRow(cat, (m) => m.expenses[cat] ?? 0);
     }
+    // 書式に行が無い費目（雑費・その他・未分類など）をまとめる。画面の経費合計には含まれているため、
+    // 落とすと販管費・営業利益が画面とずれる。
+    const otherExpense = (m: PlScreenMonth) =>
+      Object.entries(m.expenses)
+        .filter(([cat]) => !EXPENSE_CATEGORY_ORDER.includes(cat))
+        .reduce((s, [, v]) => s + v, 0);
+    addRow("その他経費（上記以外の費目）", otherExpense);
     lines.push("");
 
     // 販管費合計
@@ -191,10 +203,8 @@ export async function GET(request: NextRequest) {
         m.payrollCommute +
         m.payrollLegalWelfare +
         m.payrollWelfare;
-      const expenses = EXPENSE_CATEGORY_ORDER.reduce(
-        (s, cat) => s + (m.expenses[cat] ?? 0),
-        0,
-      );
+      // 全費目を足す（書式に行が無い費目も含める）
+      const expenses = Object.values(m.expenses).reduce((s, v) => s + v, 0);
       return payroll + expenses;
     });
     addRow("◆販売費及び一般管理費", (m) => {
@@ -232,6 +242,14 @@ export async function GET(request: NextRequest) {
       ? `${(Math.round((totalOp / totalNetSales) * 1000) / 10).toFixed(1)}%`
       : "";
     lines.push("営業利益率," + opRateVals.join(",") + "," + totalOpRate);
+
+    // 画面（ダッシュボード）との突き合わせ用。売上・経費・人件費（給与＋通勤手当）は画面と同じ値。
+    // 営業利益だけは、この書式が法定福利費（会社負担）を販管費に含めるぶん、画面より小さくなる。
+    lines.push("");
+    addRow("（参考）ダッシュボード画面の営業利益", (m) => m.screen.operatingProfit);
+    lines.push(
+      esc("※上の「◆営業利益」は法定福利費（会社負担）を販管費に含めた値です。ダッシュボード画面の営業利益は法定福利費を含めないため、その分だけ差が出ます。"),
+    );
 
     const csv = "﻿" + lines.join("\r\n") + "\r\n";
 

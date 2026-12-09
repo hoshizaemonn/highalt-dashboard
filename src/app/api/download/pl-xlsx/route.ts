@@ -1,8 +1,9 @@
 import { logError } from "@/lib/log";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { generatePlXlsx } from "@/lib/pl-xlsx";
-import { aggregatePlForFiscalYear } from "@/lib/pl-data";
+import { generatePlXlsx, type PlMonthlyData } from "@/lib/pl-xlsx";
+import { loadPlMonthlyFromScreen, normalizeStoreParam } from "@/lib/pl-screen-data";
+import { prisma } from "@/lib/prisma";
 
 /**
  * 損益計算書 (PL) を既存テンプレ書式でエクスポート（依頼④）。
@@ -33,10 +34,13 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const { storeDisplayName, monthly } = await aggregatePlForFiscalYear(
-      fiscalYear,
-      store,
-    );
+    // 画面（期間ビュー）と同じ集計から作る（CSV版と同じ。pl-screen-data.ts 参照）
+    const screenMonths = await loadPlMonthlyFromScreen(request, fiscalYear, store);
+    const storeKey = normalizeStoreParam(store);
+    const storeDisplayName = storeKey
+      ? ((await prisma.storeDisplayName.findUnique({ where: { storeName: storeKey } }))?.displayName ?? storeKey)
+      : "全体";
+    const monthly = new Map<number, PlMonthlyData>(screenMonths.map((m, i) => [i, m]));
 
     const buffer = await generatePlXlsx(fiscalYear, storeDisplayName, monthly);
 
