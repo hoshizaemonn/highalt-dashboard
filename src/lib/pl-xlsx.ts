@@ -101,6 +101,15 @@ const EXPENSE_CATEGORY_TO_ROW: Record<string, number> = {
 const COL_LETTERS = ["B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M"];
 
 /**
+ * 会計年度（年度末の年）→ 第N期。2026年度（2025/10〜2026/9）= 第9期、2027年度 = 第10期。
+ * 画面の年度セレクタ（PeriodSelector）・お客様の予算ファイル名「2026_9期」と同じ数え方。
+ * 以前は出力のタイトルとファイル名が「9期」固定で、10期を出しても9期と表示されていた（2026-12-09）。
+ */
+export function fiscalTermNumber(fiscalYear: number): number {
+  return fiscalYear - 2017;
+}
+
+/**
  * 暦上の (year, month) を fiscalYear 基準の月インデックス（0-11）に変換。
  * fiscalYear=2026 のとき 2025/10 が 0, 2026/9 が 11。
  * 範囲外なら null。
@@ -148,7 +157,7 @@ export async function generatePlXlsx(
   if (!sheet) throw new Error("損益計算書 シートがテンプレに見つかりません");
 
   // タイトル行を期に合わせて更新
-  sheet.getCell("A1").value = `${fiscalYear}/9期　　損益計算書`;
+  sheet.getCell("A1").value = `${fiscalYear}年度 第${fiscalTermNumber(fiscalYear)}期　　損益計算書`;
   sheet.getCell("B1").value = storeDisplayName;
 
   // 本部共通費の行見出しと通期合計（テンプレの空き行に追加）

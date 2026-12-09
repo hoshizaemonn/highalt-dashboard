@@ -1,7 +1,7 @@
 import { logError } from "@/lib/log";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { generatePlXlsx, type PlMonthlyData } from "@/lib/pl-xlsx";
+import { fiscalTermNumber, generatePlXlsx, type PlMonthlyData } from "@/lib/pl-xlsx";
 import { loadPlMonthlyFromScreen, normalizeStoreParam } from "@/lib/pl-screen-data";
 import { prisma } from "@/lib/prisma";
 
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
 
     const buffer = await generatePlXlsx(fiscalYear, storeDisplayName, monthly);
 
-    const filename = `${fiscalYear}_9期_損益計算書_${storeDisplayName}.xlsx`;
+    const filename = `${fiscalYear}_${fiscalTermNumber(fiscalYear)}期_損益計算書_${storeDisplayName}.xlsx`;
     return new NextResponse(buffer as unknown as BodyInit, {
       status: 200,
       headers: {
