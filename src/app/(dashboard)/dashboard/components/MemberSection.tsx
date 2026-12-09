@@ -302,6 +302,27 @@ export function EditableMemberSection({
             help="全店舗合算。体験シートの体験者のうち、入会した人（即日入会＋後日入会）の割合。体験シートの件数が分母で、検討中・入会しないは入会に数えません。体験シートがない月は「-」。新規入会数（hacomonoの入会日時ベース）÷体験者数の「入会率」とは別の指標です。"
           />
         </div>
+        {/* 入退会状況（全店舗合算）。店舗別表示にはあるが全体表示で出ていなかった
+            （山本さん指摘 2026-12-09: 全体にすると退会数が見えない）。値は API 側で全店舗を合算済み。 */}
+        <div className="bg-white rounded-lg border shadow-sm overflow-hidden mt-3">
+          <p className="text-xs font-medium text-gray-500 px-4 py-2 bg-gray-50 border-b">入退会状況（全店舗合計）</p>
+          {([
+            { title: "新規入会数", fieldKey: "new_plan_signups" as const, color: COLORS.green },
+            { title: "退会数", fieldKey: "cancellations" as const, color: COLORS.red },
+            { title: "休会数", fieldKey: "suspensions" as const, color: COLORS.gray },
+          ]).map(({ title, fieldKey, color }) => (
+            <div key={fieldKey} className="flex items-center justify-between px-4 py-3 border-b last:border-0">
+              <span className="text-sm text-gray-600">{title}</span>
+              <div className="min-w-28 text-right">
+                <span className="text-xl font-bold" style={{ color }}>
+                  {data ? numFormat.format(Number(data[fieldKey] ?? 0)) : "-"}
+                  <span className="text-sm font-normal text-gray-500 ml-1">人</span>
+                </span>
+                {memberBudget(fieldKey) && <BudgetIndicator {...memberBudget(fieldKey)!} />}
+              </div>
+            </div>
+          ))}
+        </div>
       </>
     );
   }

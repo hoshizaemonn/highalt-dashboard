@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { HQ_STORE, HQ_COMMON_COST_CATEGORY } from "@/lib/constants";
 import { loadSalesDetailWithSplit, storeFilterPredicate } from "@/lib/option-sales-split-loader";
 import { toFiscalIndex, type PlMonthlyData } from "@/lib/pl-xlsx";
+import { PL_ALWAYS_CATEGORIES } from "@/lib/pl-override";
 import {
   singleStoreShare,
   allStoresShare,
@@ -221,6 +222,30 @@ export async function aggregatePlForFiscalYear(
     } else {
       slot.expenses[r.category] = (slot.expenses[r.category] ?? 0) + amount;
     }
+  }
+
+  // 非資金支出（減価償却費・開発費償却）: 画面の損益計算書（api/dashboard）と同じく、
+  // pl_actuals（クライアント公式PL）を正として反映する。PayPay/Amazon等の実データには現れないため、
+  // ここを通さないと CSV/Excel だけ 0 円になっていた（9期は画面で月 約261万円・CSV は 0。2026-12-09）。
+  // 画面と同じく、その月にPLの値があれば既存分を差し替える（二重計上防止）。
+  const plAlways = await prisma.plActual.findMany({
+    where: {
+      storeName: store ? store : notHqOrHidden,
+      category: { in: [...PL_ALWAYS_CATEGORIES] },
+      year: { in: years },
+    },
+    select: { year: true, month: true, category: true, amount: true },
+  });
+  const plAlwaysByIdx = new Map<string, number>();
+  for (const r of plAlways) {
+    const idx = toFiscalIndex(r.year, r.month, fiscalYear);
+    if (idx === null) continue;
+    const k = `${idx}:${r.category}`;
+    plAlwaysByIdx.set(k, (plAlwaysByIdx.get(k) ?? 0) + r.amount);
+  }
+  for (const [k, amount] of plAlwaysByIdx) {
+    const [idxStr, cat] = k.split(":");
+    ensureSlot(Number(idxStr)).expenses[cat] = amount;
   }
 
   for (const r of allPayroll) {
