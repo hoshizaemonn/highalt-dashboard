@@ -29,8 +29,11 @@ export interface PlAggregateResult {
 
 export async function aggregatePlForFiscalYear(
   fiscalYear: number,
-  store: string,
+  storeArg: string,
 ): Promise<PlAggregateResult> {
+  // 画面のドロップダウンは全店舗を「全体」という文字列で渡す。店舗名として検索すると該当なしで
+  // CSV/Excel がほぼ空になっていた（10期の全体CSVに売上・給与が出ない。山本さん指摘 2026-12-09）。
+  const store = storeArg === "全体" ? "" : storeArg;
   const years = [fiscalYear - 1, fiscalYear];
   // 経費は accrual 対応のため前々年も含めて拾う
   const expenseYears = [fiscalYear - 2, fiscalYear - 1, fiscalYear, fiscalYear + 1];
