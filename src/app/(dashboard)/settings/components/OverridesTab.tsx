@@ -22,6 +22,8 @@ const STORES = [
   "柏", // オープン前（2027年1月予定）。constants.ts の PREOPEN_STORES と合わせる
 ];
 const HQ_STORE = "本部（除外）";
+// 画面に出す店舗名（内部の店舗名は変えず、柏だけ「柏/アクロスプラザ北柏」と表示。constants.ts の DEFAULT_STORE_DISPLAY_NAMES と合わせる）
+const storeLabel = (s: string) => (s === "柏" ? "柏/アクロスプラザ北柏" : s);
 const ALL_STORES = [...STORES, HQ_STORE];
 const YEARS = [2024, 2025, 2026, 2027, 2028];
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -405,9 +407,9 @@ export default function OverridesTab() {
               }
               className="border border-gray-300 rounded px-2 py-1 text-sm flex-1"
             >
-              <option value={sp.storeName}>{sp.storeName}</option>
+              <option value={sp.storeName}>{storeLabel(sp.storeName)}</option>
               {available.map((s) => (
-                <option key={s} value={s}>{s}</option>
+                <option key={s} value={s}>{storeLabel(s)}</option>
               ))}
             </select>
             <input
@@ -652,7 +654,7 @@ export default function OverridesTab() {
                   >
                     <option value="">社員番号のルールで決める</option>
                     {ALL_STORES.map((s) => (
-                      <option key={s} value={s}>{s} 100%</option>
+                      <option key={s} value={s}>{storeLabel(s)} 100%</option>
                     ))}
                   </select>
                 </div>
@@ -753,7 +755,7 @@ export default function OverridesTab() {
                     className="border border-gray-300 rounded px-2 py-2 text-sm"
                   >
                     {ALL_STORES.map((s) => (
-                      <option key={s} value={s}>{s}</option>
+                      <option key={s} value={s}>{storeLabel(s)}</option>
                     ))}
                   </select>
                   <input
@@ -774,7 +776,7 @@ export default function OverridesTab() {
                         className="border border-gray-300 rounded px-2 py-2 text-sm"
                       >
                         {ALL_STORES.filter((s) => s !== newStore).map((s) => (
-                          <option key={s} value={s}>{s}</option>
+                          <option key={s} value={s}>{storeLabel(s)}</option>
                         ))}
                       </select>
                       <span className="text-sm font-medium text-blue-700">
