@@ -13,6 +13,23 @@ import { REVENUE_CATEGORIES } from "@/lib/constants";
 
 const REVENUE_SET = new Set<string>(REVENUE_CATEGORIES as readonly string[]);
 
+/**
+ * PayPay銀行CSVと同じ並びにする（松尾さん依頼 2026-12-11: 並びが違うとチェック漏れの原因になる）。
+ * 取込時に CSV の行順で保存している（id が CSV の行順）。CSV が2本ある店舗（東日本橋の「直営売上」「直営経費」）は、
+ * 日付で並べると2本の明細が混ざってどちらの CSV とも合わないため、CSV（取込元ファイル）ごとにまとめ、
+ * その中は CSV の行順に並べる。CSV の順番は、先に取り込んだ方を上にする。
+ */
+function sortLikeCsv<T extends { id: number; sourceFile: string | null }>(rows: T[]): T[] {
+  const firstId = new Map<string, number>();
+  for (const r of rows) {
+    const key = r.sourceFile ?? "";
+    firstId.set(key, Math.min(firstId.get(key) ?? r.id, r.id));
+  }
+  return [...rows].sort(
+    (a, b) => (firstId.get(a.sourceFile ?? "")! - firstId.get(b.sourceFile ?? "")!) || a.id - b.id,
+  );
+}
+
 export async function GET(request: NextRequest) {
   try {
     const auth = await requireSession();
@@ -43,10 +60,8 @@ export async function GET(request: NextRequest) {
           { splitRatios: { not: null } },
         ],
       },
-      // PayPay銀行CSVと同じ並びにする（松尾さん依頼 2026-12-11）。取込時にCSVの行順で保存しているので、
-      // 決済年月→日→取込順（id）で並べるとCSVの並びになる。以前は「日」だけで並べており、
-      // 同じ日の行の順番が毎回変わりうるため、CSVと突き合わせる時にずれていた。
-      orderBy: [{ year: "asc" }, { month: "asc" }, { day: "asc" }, { id: "asc" }],
+      // 並びは下で CSV ごとに組み直す（sortLikeCsv）
+      orderBy: { id: "asc" },
       select: {
         id: true,
         year: true,
@@ -63,6 +78,7 @@ export async function GET(request: NextRequest) {
         storeName: true,
         splitRatios: true,
         categorySplits: true,
+        sourceFile: true,
       },
     });
     const rows = allRows
@@ -129,7 +145,7 @@ export async function GET(request: NextRequest) {
     // AMAZON行の内訳をAmazon注文と突合して補完する。
     // CSV出力（/api/download/expense-csv）と結果が一致するよう共通ロジックを使う
     // （画面に出ている内訳がCSVでは空になる不整合の解消・松尾さん依頼 2026-07）。
-    const enriched = await fillAmazonBreakdown(rows, [{ year, month }]);
+    const enriched = await fillAmazonBreakdown(sortLikeCsv(rows), [{ year, month }]);
 
     return NextResponse.json({ expenses: enriched });
   } catch (err) {
