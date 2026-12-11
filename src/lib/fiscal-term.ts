@@ -13,7 +13,16 @@ export function fiscalTermNumber(fiscalYear: number): number {
   return fiscalYear - FISCAL_TERM_OFFSET;
 }
 
-/** 出力のタイトル・ファイル名用。例: 2027 → 「2027年9月期（第11期）」 */
+/**
+ * 出力（CSV・Excel）のタイトル用。画面の年度セレクタと同じ言い方にそろえる。
+ * 例: 2027 → 「2027年度（第11期・2026年10月〜2027年9月）」
+ * （「2027年9月期」は決算月の言い方で、「9」が期の番号に見えて紛らわしいため使わない。2026-12-11）
+ */
 export function fiscalTermLabel(fiscalYear: number): string {
-  return `${fiscalYear}年9月期（第${fiscalTermNumber(fiscalYear)}期）`;
+  return `${fiscalYear}年度（第${fiscalTermNumber(fiscalYear)}期・${fiscalYear - 1}年10月〜${fiscalYear}年9月）`;
+}
+
+/** ファイル名用（括弧・中点を避ける）。例: 2027 → 「2027年度_第11期」 */
+export function fiscalTermFileLabel(fiscalYear: number): string {
+  return `${fiscalYear}年度_第${fiscalTermNumber(fiscalYear)}期`;
 }
