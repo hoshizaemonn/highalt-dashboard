@@ -1,4 +1,5 @@
 import { logError } from "@/lib/log";
+import { storeLabel } from "@/lib/constants";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { generatePlXlsx, type PlMonthlyData } from "@/lib/pl-xlsx";
@@ -39,13 +40,13 @@ export async function GET(request: NextRequest) {
     const screenMonths = await loadPlMonthlyFromScreen(request, fiscalYear, store);
     const storeKey = normalizeStoreParam(store);
     const storeDisplayName = storeKey
-      ? ((await prisma.storeDisplayName.findUnique({ where: { storeName: storeKey } }))?.displayName ?? storeKey)
+      ? ((await prisma.storeDisplayName.findUnique({ where: { storeName: storeKey } }))?.displayName ?? storeLabel(storeKey))
       : "全体";
     const monthly = new Map<number, PlMonthlyData>(screenMonths.map((m, i) => [i, m]));
 
     const buffer = await generatePlXlsx(fiscalYear, storeDisplayName, monthly);
 
-    const filename = `${fiscalTermFileLabel(fiscalYear)}_損益計算書_${storeDisplayName}.xlsx`;
+    const filename = `${fiscalTermFileLabel(fiscalYear)}_損益計算書_${storeDisplayName.replace(/[\\/:*?"<>|]/g, "_")}.xlsx`;
     return new NextResponse(buffer as unknown as BodyInit, {
       status: 200,
       headers: {

@@ -1,4 +1,5 @@
 import { logError } from "@/lib/log";
+import { storeLabel } from "@/lib/constants";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { yenToThousand } from "@/lib/pl-data";
@@ -86,7 +87,7 @@ export async function GET(request: NextRequest) {
     const screenMonths = await loadPlMonthlyFromScreen(request, fiscalYear, store);
     const storeKey = normalizeStoreParam(store);
     const storeDisplayName = storeKey
-      ? ((await prisma.storeDisplayName.findUnique({ where: { storeName: storeKey } }))?.displayName ?? storeKey)
+      ? ((await prisma.storeDisplayName.findUnique({ where: { storeName: storeKey } }))?.displayName ?? storeLabel(storeKey))
       : "全体";
 
     // 表示対象の fiscalIdx を判定（period に応じて絞り込み）
@@ -254,7 +255,7 @@ export async function GET(request: NextRequest) {
 
     const csv = "﻿" + lines.join("\r\n") + "\r\n";
 
-    const filename = `${fiscalTermFileLabel(fiscalYear)}_損益計算書_${periodLabel}_${storeDisplayName}.csv`;
+    const filename = `${fiscalTermFileLabel(fiscalYear)}_損益計算書_${periodLabel}_${storeDisplayName.replace(/[\\/:*?"<>|]/g, "_")}.csv`;
     return new NextResponse(csv, {
       status: 200,
       headers: {

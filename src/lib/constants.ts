@@ -26,6 +26,14 @@ export const DEFAULT_STORE_DISPLAY_NAMES: Record<string, string> = {
   柏: "柏/アクロスプラザ北柏",
 };
 
+/**
+ * 画面に出す店舗名。表示名（設定→店舗名で登録）があればそれを、無ければ既定の表示名、どちらも無ければ店舗名そのまま。
+ * 内部の店舗名（柏）はデータの紐付けに使うので変えず、見える名前だけ「柏/アクロスプラザ北柏」にする。
+ */
+export function storeLabel(store: string, displayNames?: Record<string, string>): string {
+  return displayNames?.[store] ?? DEFAULT_STORE_DISPLAY_NAMES[store] ?? store;
+}
+
 /** 本部一括経費の均等按分の対象か（オープン前の店舗は対象外＝0円） */
 export function isEqualSplitStore(store: string): boolean {
   return (STORES as readonly string[]).includes(store);

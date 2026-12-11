@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { STORES, ALL_STORES } from "@/lib/constants";
+import { STORES, ALL_STORES, storeLabel } from "@/lib/constants";
 
 interface Row {
   id?: number;
@@ -187,7 +187,7 @@ export default function ManualPayrollTab() {
                       >
                         {ALL_STORES.map((s) => (
                           <option key={s} value={s}>
-                            {s}
+                            {storeLabel(s)}
                           </option>
                         ))}
                       </select>

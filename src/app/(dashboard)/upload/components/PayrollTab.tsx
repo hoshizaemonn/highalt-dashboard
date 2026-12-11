@@ -8,7 +8,7 @@ import {
   Trash2,
   Loader2,
 } from "lucide-react";
-import { STORES, ALL_STORES } from "@/lib/constants";
+import { STORES, ALL_STORES, storeLabel } from "@/lib/constants";
 import {
   FileDropzone,
   ActionButton,
@@ -141,7 +141,7 @@ function UnresolvedEmployeeSection({
                     >
                       <option value="">-- 選択 --</option>
                       {ALL_STORES.map((s) => (
-                        <option key={s} value={s}>{s}</option>
+                        <option key={s} value={s}>{storeLabel(s)}</option>
                       ))}
                     </select>
                   </td>

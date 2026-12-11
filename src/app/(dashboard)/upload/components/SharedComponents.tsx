@@ -10,7 +10,7 @@ import {
   Trash2,
   Lock,
 } from "lucide-react";
-import { STORES } from "@/lib/constants";
+import { STORES, storeLabel } from "@/lib/constants";
 
 // ─── Types ──────────────────────────────────────────────────
 
@@ -240,6 +240,7 @@ export function StoreSelect({
   // 動的な店舗リスト（坪井さん要望17: ハコモノ新店舗自動追加）+ 「新規店舗（入力）」
   const NEW_STORE_KEY = "__NEW__";
   const [dynamicStores, setDynamicStores] = useState<string[]>([...STORES]);
+  const [displayNames, setDisplayNames] = useState<Record<string, string>>({});
   const [newStoreInput, setNewStoreInput] = useState("");
   const [isNewMode, setIsNewMode] = useState(false);
 
@@ -248,6 +249,7 @@ export function StoreSelect({
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.stores?.length) setDynamicStores(d.stores);
+        if (d?.display_names) setDisplayNames(d.display_names);
       })
       .catch(() => {});
   }, []);
@@ -304,7 +306,7 @@ export function StoreSelect({
           {includeAll && <option value="">全店舗</option>}
           {dynamicStores.map((s) => (
             <option key={s} value={s}>
-              {s}
+              {storeLabel(s, displayNames)}
             </option>
           ))}
           <option value={NEW_STORE_KEY}>＋ 新規店舗（入力）...</option>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { STORES, BUDGET_ITEMS, HQ_COMMON_COST_CATEGORY, ALL_STORES } from "@/lib/constants";
+import { STORES, BUDGET_ITEMS, HQ_COMMON_COST_CATEGORY, ALL_STORES, storeLabel } from "@/lib/constants";
 
 interface Row {
   id?: number;
@@ -311,7 +311,7 @@ export default function ManualExpenseTab() {
                         <option value="__custom_split__">本部一括（手動按分）</option>
                         {ALL_STORES.map((s) => (
                           <option key={s} value={s}>
-                            {s}
+                            {storeLabel(s)}
                           </option>
                         ))}
                       </select>
@@ -430,7 +430,7 @@ function SplitRatioEditor({
         const yen = Math.round((totalAmount * ratio) / 100);
         return (
           <label key={s} className="text-xs flex items-center gap-1">
-            <span className="text-gray-700 w-24 truncate">{s}</span>
+            <span className="text-gray-700 w-24 truncate" title={storeLabel(s)}>{storeLabel(s)}</span>
             <input
               type="number"
               min={0}
