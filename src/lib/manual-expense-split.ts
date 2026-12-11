@@ -1,3 +1,5 @@
+import { isEqualSplitStore } from "@/lib/constants";
+
 // 本部一括経費の手動按分ヘルパ
 // ManualExpenseEntry.splitRatios（JSON文字列）をパースして {店舗→比率%} のマップを返す。
 
@@ -48,6 +50,8 @@ export function singleStoreShare(
     return Math.round((row.totalAmount * r) / 100);
   }
   if (row.storeName === "") {
+    // 均等按分は通常店舗（STORES）だけが対象。オープン前の店舗（柏）には割り当てない
+    if (!isEqualSplitStore(store)) return 0;
     return Math.round(row.totalAmount / Math.max(storeCount, 1));
   }
   return row.storeName === store ? row.totalAmount : 0;

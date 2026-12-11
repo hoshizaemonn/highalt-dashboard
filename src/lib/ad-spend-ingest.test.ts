@@ -20,8 +20,8 @@ assert.deepEqual(currentYmJst(new Date("2026-10-31T16:00:00Z")), { year: 2026, m
 
 // 正常: 10月分（先月）
 assert.deepEqual(adSpendBlockReasons(2026, 10, ok, STORES, NOW), []);
-// 9期以前は入れない
-assert.ok(adSpendBlockReasons(2026, 9, ok, STORES, NOW).some((s: string) => s.includes("9期以前")));
+// 10期以前（〜2026年9月）は入れない
+assert.ok(adSpendBlockReasons(2026, 9, ok, STORES, NOW).some((s: string) => s.includes("10期以前")));
 // 当月・未来は入れない
 assert.ok(adSpendBlockReasons(2026, 11, ok, STORES, NOW).some((s: string) => s.includes("当月")));
 assert.ok(adSpendBlockReasons(2026, 12, ok, STORES, NOW).some((s: string) => s.includes("当月")));

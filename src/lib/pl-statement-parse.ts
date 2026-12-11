@@ -13,7 +13,7 @@
 // 人件費（正社員・契約社員給与/賞与/通勤手当/法定福利費）は給与データを正とするため
 // 取り込み対象外（PL_COST_CATEGORIES に含めない）。
 
-import { STORES } from "@/lib/constants";
+import { ALL_STORES } from "@/lib/constants";
 
 /** 取込対象の経費費目（損益計算書の実ラベルと一致させること）。
  *  人件費系（正社員・契約社員給与/賞  与/通勤手当/法定福利費）は給与データを正とするため除外。 */
@@ -80,7 +80,7 @@ function resolveStoreFromTitle(rows: string[][]): string | null {
   for (const cell of first) {
     const s = norm(cell);
     if (!s) continue;
-    for (const st of STORES) {
+    for (const st of ALL_STORES) {
       if (s.includes(st)) return st;
     }
   }

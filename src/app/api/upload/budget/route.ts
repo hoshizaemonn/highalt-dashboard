@@ -1,4 +1,5 @@
 import { logError } from "@/lib/log";
+import { fiscalTermNumber } from "@/lib/fiscal-term";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession, requireStoreUploadAccess } from "@/lib/auth";
@@ -354,7 +355,8 @@ export async function POST(request: NextRequest) {
           year: fiscalYear,
           fileName: file.name,
           recordCount: records.length,
-          note: `${fiscalYear}年度 第${period || 9}期`,
+          // ファイル名の「9期」は9月期（決算月）の意味なので、期の番号は年度から計算する
+          note: `${fiscalYear}年度 第${fiscalTermNumber(fiscalYear)}期`,
         },
       });
 

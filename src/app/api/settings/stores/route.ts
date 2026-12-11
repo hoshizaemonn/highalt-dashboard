@@ -2,7 +2,7 @@ import { canViewAllStores } from "@/lib/permissions";
 import { getSessionAllowedStores } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { STORES, HQ_STORE } from "@/lib/constants";
+import { STORES, HQ_STORE, PREOPEN_STORES, DEFAULT_STORE_DISPLAY_NAMES } from "@/lib/constants";
 import { requireSession } from "@/lib/auth";
 
 /**
@@ -36,7 +36,8 @@ export async function GET() {
     distinct: ["storeName"],
   });
 
-  const dynamicSet = new Set<string>([...STORES]);
+  // オープン前の店舗（柏）はデータが無くても選択肢に出す
+  const dynamicSet = new Set<string>([...STORES, ...PREOPEN_STORES]);
   for (const r of [...salesStores, ...memberStores, ...payrollStores, ...summaryStores]) {
     if (r.storeName && r.storeName !== HQ_STORE) {
       dynamicSet.add(r.storeName);
@@ -47,7 +48,8 @@ export async function GET() {
   const displayRows = await prisma.storeDisplayName.findMany({
     select: { storeName: true, displayName: true, hidden: true },
   });
-  const displayMap: Record<string, string> = {};
+  // 既定の表示名（柏 → 柏/アクロスプラザ北柏）。DBに登録があればそちらで上書きされる
+  const displayMap: Record<string, string> = { ...DEFAULT_STORE_DISPLAY_NAMES };
   const hiddenSet = new Set<string>();
   for (const r of displayRows) {
     displayMap[r.storeName] = r.displayName;

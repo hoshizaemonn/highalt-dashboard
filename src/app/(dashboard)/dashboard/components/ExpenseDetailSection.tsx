@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { EXPENSE_CATEGORIES, REVENUE_CATEGORIES, STORES } from "@/lib/constants";
+import { EXPENSE_CATEGORIES, REVENUE_CATEGORIES, STORES, ALL_STORES } from "@/lib/constants";
 import {
   SectionTitle,
 } from "./shared";
@@ -466,7 +466,7 @@ function ExpenseRowSplitEditor({
       </div>
       {active && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-1.5 bg-white border border-purple-200 rounded p-2">
-          {STORES.map((s) => (
+          {ALL_STORES.map((s) => (
             <label key={s} className="text-xs flex items-center gap-1">
               <span className="text-gray-700 w-24 truncate">{s}</span>
               <input

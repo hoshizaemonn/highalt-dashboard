@@ -8,6 +8,29 @@ export const STORES = [
   "中目黒",
 ] as const;
 
+/**
+ * オープン前に追加した店舗（松尾さん依頼 2026-12-11: 柏/アクロスプラザ北柏。2027年1月オープン予定）。
+ * - 店舗の選択肢・アップロード先には出す（オープン前の家賃・人件費・予算を入れられるように）。
+ * - STORES には入れない。STORES は「本部一括経費を均等に割る店舗」の基準で、オープン前の店舗を入れると
+ *   既存7店舗の負担が 1/7 → 1/8 に変わってしまうため（山本さんと合意 2026-12-06: オープンまでは按分に入れない）。
+ *   オープン後に通常店舗として按分へ入れる時は、STORES へ移す。
+ * 内部の店舗名は「柏」（広告ダッシュボードと同じ）。画面の表示名は DEFAULT_STORE_DISPLAY_NAMES。
+ */
+export const PREOPEN_STORES = ["柏"] as const;
+
+/** 選択肢に出す全店舗（通常7店舗＋オープン前） */
+export const ALL_STORES: readonly string[] = [...STORES, ...PREOPEN_STORES];
+
+/** 表示名の既定値。設定→店舗名で変更した場合（store_display_name）はそちらが優先 */
+export const DEFAULT_STORE_DISPLAY_NAMES: Record<string, string> = {
+  柏: "柏/アクロスプラザ北柏",
+};
+
+/** 本部一括経費の均等按分の対象か（オープン前の店舗は対象外＝0円） */
+export function isEqualSplitStore(store: string): boolean {
+  return (STORES as readonly string[]).includes(store);
+}
+
 export const HQ_STORE = "本部（除外）";
 
 /**

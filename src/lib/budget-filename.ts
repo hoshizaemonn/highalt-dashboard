@@ -1,4 +1,4 @@
-import { STORES } from "@/lib/constants";
+import { STORES, ALL_STORES } from "@/lib/constants";
 
 /**
  * 予算CSVのファイル名から 店舗 / 決算年(fiscalYear) / 期(period) を推定する。
@@ -26,12 +26,12 @@ export function parseBudgetFilename(filename: string): BudgetFilenameInfo {
   const paren = filename.match(/[（(]([^）)]+)[）)]/);
   if (paren) {
     const inner = paren[1].replace(/スタジオ/g, "").trim();
-    const matched = STORES.find((s) => inner === s || inner.includes(s));
+    const matched = ALL_STORES.find((s) => inner === s || inner.includes(s));
     if (matched) info.store = matched;
   }
   if (!info.store) {
     // 祖師ヶ谷大蔵は「祖師ヶ谷」表記もあるため短縮形も許容
-    const matched = STORES.find(
+    const matched = ALL_STORES.find(
       (s) => filename.includes(s) || filename.includes(s.replace(/大蔵$/, "")),
     );
     if (matched) info.store = matched;

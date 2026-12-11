@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { yenToThousand } from "@/lib/pl-data";
 import { loadPlMonthlyFromScreen, normalizeStoreParam, type PlScreenMonth } from "@/lib/pl-screen-data";
 import { prisma } from "@/lib/prisma";
-import { fiscalTermNumber } from "@/lib/pl-xlsx";
+import { fiscalTermLabel } from "@/lib/fiscal-term";
 
 /**
  * 損益計算書 (PL) CSV エクスポート（依頼④・CSV版）。
@@ -130,7 +130,7 @@ export async function GET(request: NextRequest) {
     const periodLabel =
       periodParam === "h1" ? "上期" : periodParam === "h2" ? "下期" : "通期";
     lines.push(
-      `${fiscalYear}年度 第${fiscalTermNumber(fiscalYear)}期　損益計算書（${periodLabel}）,${storeDisplayName},,,,,,,,,,,社外秘,単位：千円`,
+      `${fiscalTermLabel(fiscalYear)}　損益計算書（${periodLabel}）,${storeDisplayName},,,,,,,,,,,社外秘,単位：千円`,
     );
     lines.push("");
     lines.push("," + COLUMN_HEADERS.join(","));
@@ -254,7 +254,7 @@ export async function GET(request: NextRequest) {
 
     const csv = "﻿" + lines.join("\r\n") + "\r\n";
 
-    const filename = `${fiscalYear}_${fiscalTermNumber(fiscalYear)}期_損益計算書_${periodLabel}_${storeDisplayName}.csv`;
+    const filename = `${fiscalTermLabel(fiscalYear)}_損益計算書_${periodLabel}_${storeDisplayName}.csv`;
     return new NextResponse(csv, {
       status: 200,
       headers: {

@@ -2,7 +2,7 @@
 // pl-xlsx / pl-csv 両エクスポートから利用する。
 
 import { prisma } from "@/lib/prisma";
-import { HQ_STORE, HQ_COMMON_COST_CATEGORY } from "@/lib/constants";
+import { HQ_STORE, HQ_COMMON_COST_CATEGORY, STORES } from "@/lib/constants";
 import { loadSalesDetailWithSplit, storeFilterPredicate } from "@/lib/option-sales-split-loader";
 import { toFiscalIndex, type PlMonthlyData } from "@/lib/pl-xlsx";
 import { PL_ALWAYS_CATEGORIES } from "@/lib/pl-override";
@@ -116,10 +116,10 @@ export async function aggregatePlForFiscalYear(
     prisma.storeDisplayName.findMany(),
   ]);
 
-  const activeStores = (
-    await prisma.storeDisplayName.findMany({ where: { hidden: false } })
-  ).length;
-  const storeCount = Math.max(activeStores || 7, 1);
+  // 均等按分の店舗数は画面（api/dashboard）と同じ STORES 基準。
+  // 以前は store_display_name の「非表示でない行数」を数えていたため、表示名を1店舗だけ登録すると
+  // 店舗数=1 として按分される作りだった（登録が0件の間は既定の7で動いていた）。
+  const storeCount = STORES.length;
 
   const displayMap = new Map(
     displayNames.map((d) => [d.storeName, d.displayName]),

@@ -4,7 +4,7 @@ import { canViewAllStores } from "@/lib/permissions";
 import { logError } from "@/lib/log";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { HQ_STORE, STORES, HQ_COMMON_COST_CATEGORY } from "@/lib/constants";
+import { HQ_STORE, STORES, HQ_COMMON_COST_CATEGORY, isEqualSplitStore } from "@/lib/constants";
 import { getHiddenStores } from "@/lib/hidden-stores";
 import { memoCache } from "@/lib/memo-cache";
 import { sheetJoinedByMonth, signupsForMonthWithSheet } from "@/lib/signup-count";
@@ -331,8 +331,9 @@ export async function GET(request: NextRequest) {
         }
       } else if (row.storeName === "") {
         // 本部一括（均等按分）: 単店ビューは均等按分、全体ビューは全額
+        // オープン前の店舗（柏）には均等按分を割り当てない
         share = isSingleStore
-          ? Math.round(row.totalAmount / storeCount)
+          ? (isEqualSplitStore(store!) ? Math.round(row.totalAmount / storeCount) : 0)
           : row.totalAmount;
       } else {
         // 店舗別: 単店ビューは当該店のみ、全体ビューは全額合算

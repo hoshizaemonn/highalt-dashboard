@@ -53,7 +53,7 @@
  * 列名は完全一致→部分一致（trim・全角スペース除去後）の順でゆらぎに対応する。
  */
 
-import { STORES } from "@/lib/constants";
+import { ALL_STORES } from "@/lib/constants";
 import { fixSerialDateColumn } from "@/lib/trial-sheet-date-col";
 
 export type TrialResultType =
@@ -466,11 +466,11 @@ export function detectYearMonthFromTrialSheetFilename(
 export function detectStoreFromTrialSheetFilename(filename: string): string | null {
   const findInText = (text: string): string | null => {
     const cleaned = text.replace(/スタジオ/g, "").trim();
-    const exact = STORES.find((s) => cleaned === s);
+    const exact = ALL_STORES.find((s) => cleaned === s);
     if (exact) return exact;
     // 祖師ヶ谷大蔵は「祖師ヶ谷」の短縮表記も許容
     return (
-      STORES.find((s) => cleaned.includes(s)) ??
+      ALL_STORES.find((s) => cleaned.includes(s)) ??
       (cleaned.includes("祖師ヶ谷") ? "祖師ヶ谷大蔵" : null)
     );
   };
