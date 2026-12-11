@@ -19,6 +19,7 @@ const STORES = [
   "祖師ヶ谷大蔵",
   "下北沢",
   "中目黒",
+  "柏", // オープン前（2027年1月予定）。constants.ts の PREOPEN_STORES と合わせる
 ];
 const HQ_STORE = "本部（除外）";
 const ALL_STORES = [...STORES, HQ_STORE];

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Loader2, X } from "lucide-react";
-import { STORES } from "@/lib/constants";
+import { STORES, ALL_STORES } from "@/lib/constants";
 import {
   formatYen,
   SectionTitle,
@@ -482,7 +482,7 @@ function RatioEditModal({
 
   // 既に splits に含まれている店舗を除外して、追加候補を計算
   const usedStores = new Set(splits.map((s) => s.storeName));
-  const availableStores = STORES.filter((s) => !usedStores.has(s));
+  const availableStores = ALL_STORES.filter((s) => !usedStores.has(s));
 
   const handleSave = async () => {
     if (!isValid) return;

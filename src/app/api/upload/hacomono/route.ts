@@ -22,6 +22,8 @@ const HACOMONO_STORE_MAP: Record<string, string> = {
   "ハイアルチ下北沢スタジオ": "下北沢",
   "ハイアルチ中目黒スタジオ": "中目黒",
   "ハイアルチ東陽町スタジオ": "東陽町",
+  // hacomono の店舗名をそのまま短縮すると「柏/アクロスプラザ北柏」になる。内部の店舗名は「柏」に統一する
+  "ハイアルチ柏/アクロスプラザ北柏スタジオ": "柏",
 };
 
 function mapHacomonoStore(fullName: string): string {

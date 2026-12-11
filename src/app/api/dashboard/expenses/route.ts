@@ -43,7 +43,10 @@ export async function GET(request: NextRequest) {
           { splitRatios: { not: null } },
         ],
       },
-      orderBy: { day: "asc" },
+      // PayPay銀行CSVと同じ並びにする（松尾さん依頼 2026-12-11）。取込時にCSVの行順で保存しているので、
+      // 決済年月→日→取込順（id）で並べるとCSVの並びになる。以前は「日」だけで並べており、
+      // 同じ日の行の順番が毎回変わりうるため、CSVと突き合わせる時にずれていた。
+      orderBy: [{ year: "asc" }, { month: "asc" }, { day: "asc" }, { id: "asc" }],
       select: {
         id: true,
         year: true,

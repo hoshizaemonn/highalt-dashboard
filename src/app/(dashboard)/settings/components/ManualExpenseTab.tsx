@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { STORES, BUDGET_ITEMS, HQ_COMMON_COST_CATEGORY } from "@/lib/constants";
+import { STORES, BUDGET_ITEMS, HQ_COMMON_COST_CATEGORY, ALL_STORES } from "@/lib/constants";
 
 interface Row {
   id?: number;
@@ -309,7 +309,7 @@ export default function ManualExpenseTab() {
                       >
                         <option value={HQ_OPTION}>本部一括（均等按分）</option>
                         <option value="__custom_split__">本部一括（手動按分）</option>
-                        {STORES.map((s) => (
+                        {ALL_STORES.map((s) => (
                           <option key={s} value={s}>
                             {s}
                           </option>
@@ -425,7 +425,7 @@ function SplitRatioEditor({
   };
   return (
     <div className="mt-2 bg-gray-50 border border-gray-200 rounded p-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
-      {STORES.map((s) => {
+      {ALL_STORES.map((s) => {
         const ratio = ratios[s] ?? 0;
         const yen = Math.round((totalAmount * ratio) / 100);
         return (

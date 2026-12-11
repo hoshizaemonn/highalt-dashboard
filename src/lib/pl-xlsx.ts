@@ -12,6 +12,7 @@
 //   - payroll: { fulltime, bonus, commute, legalWelfare, welfare }
 
 import path from "path";
+import { fiscalTermLabel } from "@/lib/fiscal-term";
 import { promises as fs } from "fs";
 import ExcelJS from "exceljs";
 
@@ -100,14 +101,8 @@ const EXPENSE_CATEGORY_TO_ROW: Record<string, number> = {
 // fiscalIndex 0=10月, 1=11月, ..., 11=9月
 const COL_LETTERS = ["B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M"];
 
-/**
- * 会計年度（年度末の年）→ 第N期。2026年度（2025/10〜2026/9）= 第9期、2027年度 = 第10期。
- * 画面の年度セレクタ（PeriodSelector）・お客様の予算ファイル名「2026_9期」と同じ数え方。
- * 以前は出力のタイトルとファイル名が「9期」固定で、10期を出しても9期と表示されていた（2026-12-09）。
- */
-export function fiscalTermNumber(fiscalYear: number): number {
-  return fiscalYear - 2017;
-}
+// 期の番号は fiscal-term.ts に集約（画面・CSV・Excel で同じ数え方にする）
+export { fiscalTermNumber } from "@/lib/fiscal-term";
 
 /**
  * 暦上の (year, month) を fiscalYear 基準の月インデックス（0-11）に変換。
@@ -157,7 +152,7 @@ export async function generatePlXlsx(
   if (!sheet) throw new Error("損益計算書 シートがテンプレに見つかりません");
 
   // タイトル行を期に合わせて更新
-  sheet.getCell("A1").value = `${fiscalYear}年度 第${fiscalTermNumber(fiscalYear)}期　　損益計算書`;
+  sheet.getCell("A1").value = `${fiscalTermLabel(fiscalYear)}　　損益計算書`;
   sheet.getCell("B1").value = storeDisplayName;
 
   // 本部共通費の行見出しと通期合計（テンプレの空き行に追加）

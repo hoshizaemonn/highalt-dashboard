@@ -54,7 +54,7 @@ export function adSpendBlockReasons(
     return ["対象年月が不正です"];
   }
   if (ymKey(year, month) < ymKey(AD_SPEND_FIRST_YM.year, AD_SPEND_FIRST_YM.month)) {
-    why.push(`${AD_SPEND_FIRST_YM.year}年${AD_SPEND_FIRST_YM.month}月より前（9期以前）は入れません`);
+    why.push(`${AD_SPEND_FIRST_YM.year}年${AD_SPEND_FIRST_YM.month}月より前（10期以前）は入れません`);
   }
   const cur = currentYmJst(now);
   if (ymKey(year, month) >= ymKey(cur.year, cur.month)) {

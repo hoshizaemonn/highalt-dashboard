@@ -2,20 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { STORES } from "@/lib/constants";
+import { fiscalTermNumber } from "@/lib/fiscal-term";
 import { PERIOD_OPTIONS, HelpHint } from "./shared";
 import { useStoreDisplayName } from "../useStoreDisplayName";
 
 const FALLBACK_STORE_OPTIONS = [...STORES, "全体"];
 
-// 会計年度（10月始まり）→ 期数（社内では「8期」「9期」と呼んでいる）の換算。
-// ハイアルチの起算年: 2018/10 = 1期。決算年（fiscalYear）に対し
-//   periodNumber = fiscalYear - 2018 + 1
-// 例: fiscalYear=2026 → 9期（2025/10〜2026/9）
-const FISCAL_BASE_YEAR = 2018;
-
+// 会計年度（10月始まり）→ 期数の換算は fiscal-term.ts に集約（2027年度 = 11期）。
 function fiscalYearLabel(fy: number): string {
-  const periodNumber = fy - FISCAL_BASE_YEAR + 1;
-  return `${fy}年度（${periodNumber}期 ${fy - 1}/10〜${fy}/9）`;
+  return `${fy}年度（${fiscalTermNumber(fy)}期 ${fy - 1}/10〜${fy}/9）`;
 }
 
 export interface PeriodSelectorProps {
@@ -69,7 +64,7 @@ export default function PeriodSelector({
       <div className="relative">
         <label className="block text-xs font-medium text-gray-500 mb-1 flex items-center gap-1">
           <span>年度（決算年）</span>
-          <HelpHint text="ハイアルチは10月始まりの会計年度。「2026年度」は2025年10月〜2026年9月（9期）を指します。" />
+          <HelpHint text="ハイアルチは10月始まりの会計年度。「2027年度」は2026年10月〜2027年9月（11期）を指します。" />
         </label>
         <select
           value={year}

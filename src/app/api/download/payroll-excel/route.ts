@@ -2,7 +2,7 @@ import { logError } from "@/lib/log";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
-import { STORES } from "@/lib/constants";
+import { STORES, ALL_STORES } from "@/lib/constants";
 
 export async function GET(request: NextRequest) {
   try {
@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
     > = {};
 
     // Initialize all stores
-    for (const s of STORES) {
+    for (const s of ALL_STORES) {
       storeData[s] = {
         fulltime_salary: 0,
         parttime_salary: 0,
@@ -109,7 +109,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Build CSV rows
-    const stores = STORES.filter(
+    const stores = ALL_STORES.filter(
       (s) => storeData[s].taxable_total > 0 || storeData[s].total_hours > 0,
     );
 

@@ -8,7 +8,7 @@
 // 支払手数料は「PAY.JP + fincode の合算」で1店舗1値（松尾さん/星﨑さん確定 2026-07）。
 // 保存先は本部一括経費と同じ manual_expense_entry（店舗別・月次）。
 
-import { STORES } from "@/lib/constants";
+import { STORES, ALL_STORES } from "@/lib/constants";
 
 export interface StoreAmount {
   store: string;
@@ -45,7 +45,7 @@ export function resolveStore(raw: unknown): string | null {
   // 「春日部」(埼玉)を「春日」(文京区)と誤判定しないよう、判定前に除去する（カナ表記も同様）
   s = s.replace(/春日部/g, "").replace(/カスガベ/g, "");
   // 1. 店舗名（漢字）で判定
-  for (const st of STORES) {
+  for (const st of ALL_STORES) {
     if (s.includes(st)) return st;
   }
   // 2. 別名義（カナ表記・契約名義）で判定

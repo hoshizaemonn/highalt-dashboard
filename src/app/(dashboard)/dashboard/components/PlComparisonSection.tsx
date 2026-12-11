@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { fiscalTermNumber } from "@/lib/fiscal-term";
 import { formatYen, SectionTitle } from "./shared";
 
 type MonthStatus = "none" | "partial" | "complete";
@@ -124,7 +125,7 @@ export function PlComparisonSection({
         <p className="text-sm text-gray-500 bg-white rounded-lg border shadow-sm p-4">
           {data.store} の対象年度・前年度の比較データがまだありません。
           {fiscalYear >= 2027
-            ? "当年は給与・経費の取込状況、前年は該当年度の実績データをご確認ください。9期までは前年比PL、10期以降は給与・経費データを参照します。"
+            ? "当年は給与・経費の取込状況、前年は該当年度の実績データをご確認ください。10期（〜2026年9月）までは前年比PL、11期（2026年10月〜）以降は給与・経費データを参照します。"
             : "「アップロード → 前年比PL」から対象年度のPL実績を取り込むと表示されます。"}
         </p>
       </>
@@ -174,7 +175,7 @@ export function PlComparisonSection({
               <tbody>
                 <tr className="border-b">
                   <td className="px-3 py-1.5 sticky left-0 bg-white text-gray-700">
-                    当年（{fiscalYear - 2017}期）
+                    当年（{fiscalTermNumber(fiscalYear)}期）
                   </td>
                   {cat.monthly.map((c) => (
                     <td key={c.month} className="px-3 py-1.5 text-right whitespace-nowrap">
@@ -187,7 +188,7 @@ export function PlComparisonSection({
                 </tr>
                 <tr className="border-b">
                   <td className="px-3 py-1.5 sticky left-0 bg-white text-gray-500">
-                    前年（{fiscalYear - 2018}期）
+                    前年（{fiscalTermNumber(fiscalYear - 1)}期）
                   </td>
                   {cat.monthly.map((c) => (
                     <td

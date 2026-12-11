@@ -7,6 +7,7 @@
 // 各年度の運用に合わせて参照先を選ぶ。10期対9期は当年がダッシュボード、前年が確定PL。
 
 import { prisma } from "@/lib/prisma";
+import { STORES } from "@/lib/constants";
 import { expenseRowSharesByCategory, singleStoreShare, allStoresShare } from "@/lib/manual-expense-split";
 
 /** ダッシュボード集計を参照する最初の会計年度（＝10期。fiscalYear は年度末年） */
@@ -175,13 +176,11 @@ async function loadFromDashboard(
   // 前年比比較の広告宣伝費が0円になっていた（星崎さん指摘 2026-12-03）。
   // 経費CSV側の広告宣伝費は印刷・Amazon等で、Google/Metaの支払いは含まれない（2026/10〜11を確認）ので二重計上しない。
   // 店舗割りは PL（pl-data.ts）と同じ singleStoreShare / allStoresShare に合わせる。
-  const [manualRows, activeStores] = await Promise.all([
-    prisma.manualExpenseEntry.findMany({
-      where: { year: { in: yearList }, category: { in: ["消耗品費", "広告宣伝費"] } },
-    }),
-    prisma.storeDisplayName.count({ where: { hidden: false } }),
-  ]);
-  const storeCount = Math.max(activeStores || 7, 1);
+  const manualRows = await prisma.manualExpenseEntry.findMany({
+    where: { year: { in: yearList }, category: { in: ["消耗品費", "広告宣伝費"] } },
+  });
+  // 均等按分の店舗数は画面（api/dashboard）と同じ STORES 基準（表示名の登録件数に左右されないように）
+  const storeCount = STORES.length;
   const excluded =
     typeof storeFilter === "object" && "notIn" in storeFilter ? new Set(storeFilter.notIn) : null;
   const included =
