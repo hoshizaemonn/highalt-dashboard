@@ -33,6 +33,9 @@ const VENDING_REVENUE_CATEGORY = "自販機手数料収入";
 // この分類の入金が総売上に一切加算されていなかったことが原因の一つ。
 // 自販機手数料収入と同じ「PayPay入金(is_revenue=1)を売上に加算する」パターンを適用する。
 const DIRECT_SALES_REVENUE_CATEGORY = "売上";
+// マシン売却（PayPay入金・is_revenue=1）。業績ダッシュボードでも売上に加算する
+// （松尾さん確認 2026-12-15。PL版では「その他収入」扱いだったため内訳は「その他」に入れる）。
+const MACHINE_SALE_REVENUE_CATEGORY = "マシン売却";
 import {
   isPlOverrideMonth,
   PL_OVERRIDE_CATEGORIES,
@@ -252,7 +255,7 @@ export async function GET(request: NextRequest) {
       where: {
         year: { in: accrualFetchYears([year]) },
         isRevenue: 1,
-        category: DIRECT_SALES_REVENUE_CATEGORY,
+        category: { in: [DIRECT_SALES_REVENUE_CATEGORY, MACHINE_SALE_REVENUE_CATEGORY] },
         OR: [
           { storeName: storeNameFilter },
           { splitRatios: { not: null } },
@@ -267,11 +270,14 @@ export async function GET(request: NextRequest) {
       return true;
     });
     let salesDirectTransfer = 0;
+    let salesMachineSale = 0;
     for (const row of directSalesRevenueRows) {
-      salesDirectTransfer += expenseRowShare(
+      const share = expenseRowShare(
         { storeName: row.storeName, amount: row.deposit, splitRatios: row.splitRatios },
         expenseTarget,
       );
+      if (row.category === MACHINE_SALE_REVENUE_CATEGORY) salesMachineSale += share;
+      else salesDirectTransfer += share;
     }
 
     const expenseByCategory: Record<string, number> = {};
@@ -615,7 +621,8 @@ export async function GET(request: NextRequest) {
       hacomonoPersonal +
       manualOtherSales +
       squareOther +
-      salesService;
+      salesService +
+      salesMachineSale;
 
     // Square側の総売上への算入額。
     //   アイテム別売上(SquareItemSales)を導入済みの店舗・月は、その全分類
@@ -637,7 +644,8 @@ export async function GET(request: NextRequest) {
       squareRevenueForTotal +
       manualOtherSales +
       salesVending +
-      salesDirectTransfer;
+      salesDirectTransfer +
+      salesMachineSale;
 
     const revenueSummary = {
       total: Math.round(totalRevenue),
@@ -652,6 +660,7 @@ export async function GET(request: NextRequest) {
       other: Math.round(salesOther),
       vending: Math.round(salesVending),
       direct_transfer: Math.round(salesDirectTransfer),
+      machine_sale: Math.round(salesMachineSale),
       square_item_loaded: hasSquareItem,
       square_item_by_class: squareItemByClass,
     };

@@ -81,6 +81,7 @@ export const REVENUE_CATEGORIES = [
   "hacomono売上",
   "自販機手数料収入",
   "その他売上",
+  "マシン売却", // 売上に加算（その他）。松尾さん確認 2026-12-15
   "雑収入",
   "補助金収入",
   "その他収入",
@@ -95,6 +96,8 @@ export const THOUSAND_DIGIT_MAP: Record<number, string> = {
   6: "祖師ヶ谷大蔵",
   7: "下北沢",
   8: "中目黒",
+  // 柏（新店舗）。従業員番号は9000番台（松尾さん・星崎さん確認 2026-12-15）
+  9: "柏",
 };
 
 // Unit price budget is stored in BudgetData with this category name.

@@ -23,6 +23,8 @@ import {
 const VENDING_REVENUE_CATEGORY = "自販機手数料収入";
 // PayPay銀行への直接振込による会費等（松尾さん指摘 2026-09-24。dashboard/route.ts と同じ）
 const DIRECT_SALES_REVENUE_CATEGORY = "売上";
+// マシン売却（PayPay入金・is_revenue=1）。売上に加算し内訳は「その他」（松尾さん確認 2026-12-15）。
+const MACHINE_SALE_REVENUE_CATEGORY = "マシン売却";
 import {
   isPlOverrideMonth,
   PL_OVERRIDE_CATEGORIES,
@@ -225,7 +227,7 @@ export async function GET(request: NextRequest) {
         where: {
           year: { in: accrualFetchYears(years) },
           isRevenue: 1,
-          category: DIRECT_SALES_REVENUE_CATEGORY,
+          category: { in: [DIRECT_SALES_REVENUE_CATEGORY, MACHINE_SALE_REVENUE_CATEGORY] },
           OR: [
             { storeName: storeNameFilter },
             { splitRatios: { not: null } },
@@ -549,19 +551,27 @@ export async function GET(request: NextRequest) {
       );
 
       // PayPay直接振込（会費等・category="売上"）。松尾さん指摘 2026-09-24。
-      const directSalesRows = allDirectSalesRevenue.filter((r) => {
+      const directSalesRowsAll = allDirectSalesRevenue.filter((r) => {
         const ey = r.accrualYear ?? r.year;
         const em = r.accrualMonth ?? r.month;
         return ey === y && em === m;
       });
-      const salesDirectTransfer = directSalesRows.reduce(
-        (s, r) =>
-          s +
-          expenseRowShare(
-            { storeName: r.storeName, amount: r.deposit, splitRatios: r.splitRatios },
-            expenseTarget,
-          ),
-        0,
+      const sumDeposit = (rows: typeof directSalesRowsAll) =>
+        rows.reduce(
+          (s, r) =>
+            s +
+            expenseRowShare(
+              { storeName: r.storeName, amount: r.deposit, splitRatios: r.splitRatios },
+              expenseTarget,
+            ),
+          0,
+        );
+      const salesDirectTransfer = sumDeposit(
+        directSalesRowsAll.filter((r) => r.category !== MACHINE_SALE_REVENUE_CATEGORY),
+      );
+      // マシン売却（売上に加算・内訳は「その他」）
+      const salesMachineSale = sumDeposit(
+        directSalesRowsAll.filter((r) => r.category === MACHINE_SALE_REVENUE_CATEGORY),
       );
 
       // 売上4分類（坪井さん要望: 会費/パーソナル/物販/その他）
@@ -586,7 +596,8 @@ export async function GET(request: NextRequest) {
         hacomonoPersonal +
         manualOther +
         squareOther +
-        salesService;
+        salesService +
+        salesMachineSale;
 
       // Square側の総売上への算入額（dashboard/route.ts と同じロジック）。
       // アイテム別売上導入済みなら全分類合計、未導入なら squareTotal（物販扱い）のみ。
@@ -601,7 +612,8 @@ export async function GET(request: NextRequest) {
         squareRevenueForTotal +
         manualOther +
         salesVending +
-        salesDirectTransfer;
+        salesDirectTransfer +
+        salesMachineSale;
 
       // 月会費 (PS001 商品別売上から正確に算出 — 取込時のみ)
       const productSalesMonth = allProductSales.filter(
@@ -834,7 +846,7 @@ export async function GET(request: NextRequest) {
         where: {
           year: { in: accrualFetchYears(prevYears) },
           isRevenue: 1,
-          category: DIRECT_SALES_REVENUE_CATEGORY,
+          category: { in: [DIRECT_SALES_REVENUE_CATEGORY, MACHINE_SALE_REVENUE_CATEGORY] },
           OR: [
             { storeName: storeNameFilter },
             { splitRatios: { not: null } },
@@ -913,15 +925,23 @@ export async function GET(request: NextRequest) {
       );
     }, 0);
     // PayPay直接振込（会費等）。松尾さん指摘 2026-09-24。
-    const prevDirectTransferTotal = prevDirectSalesRevenue.reduce((s, r) => {
-      const ey = r.accrualYear ?? r.year;
-      const em = r.accrualMonth ?? r.month;
-      if (!isInPeriod(ey, em)) return s;
-      return s + expenseRowShare(
-        { storeName: r.storeName, amount: r.deposit, splitRatios: r.splitRatios },
-        prevExpenseTarget,
-      );
-    }, 0);
+    const prevSumDeposit = (rows: typeof prevDirectSalesRevenue) =>
+      rows.reduce((s, r) => {
+        const ey = r.accrualYear ?? r.year;
+        const em = r.accrualMonth ?? r.month;
+        if (!isInPeriod(ey, em)) return s;
+        return s + expenseRowShare(
+          { storeName: r.storeName, amount: r.deposit, splitRatios: r.splitRatios },
+          prevExpenseTarget,
+        );
+      }, 0);
+    const prevDirectTransferTotal = prevSumDeposit(
+      prevDirectSalesRevenue.filter((r) => r.category !== MACHINE_SALE_REVENUE_CATEGORY),
+    );
+    // マシン売却（売上に加算・内訳は「その他」）
+    const prevMachineSaleTotal = prevSumDeposit(
+      prevDirectSalesRevenue.filter((r) => r.category === MACHINE_SALE_REVENUE_CATEGORY),
+    );
 
     // hacomono由来の会費（prevOtherSales の差し引きにはこちらを使う）。
     const prevHacomonoMembership =
@@ -942,13 +962,14 @@ export async function GET(request: NextRequest) {
       prevHacomonoMembership -
       (prevSalesByCat["パーソナル"] ?? 0) +
       prevSquareOther +
-      prevServiceSales;
+      prevServiceSales +
+      prevMachineSaleTotal;
     // Square側の前期総売上への算入額（当期と同じロジック）。
     const prevSquareRevenueForTotal = prevHasSquareItem
       ? prevSquarePersonal + prevProductSales + prevServiceSales + prevSquareOther
       : prevSquareTotal;
     const prevRevenueTotal =
-      prevSalesTotal + prevSquareRevenueForTotal + prevVendingTotal + prevDirectTransferTotal;
+      prevSalesTotal + prevSquareRevenueForTotal + prevVendingTotal + prevDirectTransferTotal + prevMachineSaleTotal;
 
     const prevNewSignups = prevMonthlySummary
       .filter((r) => isInPeriod(r.year, r.month))
