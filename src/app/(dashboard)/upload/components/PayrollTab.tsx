@@ -34,7 +34,7 @@ function UnresolvedEmployeeSection({
 }) {
   const THOUSAND_DIGIT_MAP: Record<number, string> = {
     1: "東日本橋", 2: "春日", 3: "船橋", 4: "巣鴨",
-    5: "東日本橋", 6: "祖師ヶ谷大蔵", 7: "下北沢", 8: "中目黒",
+    5: "東日本橋", 6: "祖師ヶ谷大蔵", 7: "下北沢", 8: "中目黒", 9: "柏",
   };
 
   // Auto-detect store from employee ID thousand digit
